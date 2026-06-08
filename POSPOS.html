@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LOS CUATES POS - PRO</title>
+    <style>
+        :root { --rojo: #c62828; --negro: #0f0f0f; }
+        body { margin: 0; font-family: sans-serif; background: var(--negro); color: white; padding-bottom: 50px; }
+        .header { background: #171717; padding: 15px; text-align: center; border-bottom: 3px solid var(--rojo); }
+        .ventas-totales { background: #333; padding: 10px; text-align: center; font-size: 20px; font-weight: bold; border-bottom: 2px solid #555; }
+        .pedido-activo { background: #222; margin: 15px; padding: 15px; border-radius: 10px; border-left: 5px solid var(--rojo); }
+        .btn-prod { background: #333; border: none; color: white; padding: 12px; margin: 5px; border-radius: 8px; font-weight: bold; }
+        .total-actual { font-size: 28px; font-weight: bold; color: var(--rojo); }
+        .lista-pedidos { margin: 15px; }
+        .card-pedido { background: #1b1b1b; padding: 12px; margin-bottom: 8px; border-radius: 8px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+        .btn-accion { padding: 12px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="header"><strong>LOS CUATES TAQUERÍA</strong></div>
+
+<!-- Panel de ventas del día -->
+<div class="ventas-totales">Venta Total del Día: $<span id="venta-total-dia">0</span></div>
+
+<div class="pedido-activo">
+    <div style="font-size: 14px; color: #aaa;">Pedido Actual:</div>
+    <div id="detalle-pedido" style="font-size: 18px; margin: 10px 0;">Nada seleccionado</div>
+    <div class="total-actual">Total: $<span id="total-pedido">0</span></div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px;">
+        <button class="btn-accion" style="background:#555; color:white;" onclick="borrarPedido()">❌ BORRAR</button>
+        <button class="btn-accion" style="background:var(--rojo); color:white;" onclick="finalizarPedido()">✅ COBRAR</button>
+    </div>
+</div>
+
+<div id="menu-container" style="padding: 15px;"></div>
+
+<div class="lista-pedidos">
+    <h3>Historial de Pedidos 
+        <button onclick="reiniciarDia()" style="background:none; border:1px solid #c62828; color:#c62828; border-radius:5px; font-size:12px; cursor:pointer;">🔄 NUEVO DÍA</button>
+    </h3>
+    <div id="historial-container"></div>
+</div>
+
+<script>
+const menu = [
+    { cat: "COMBOS", items: [["P1", 100], ["P2", 110], ["P3", 100], ["P4", 100], ["P5", 90]] },
+    { cat: "TACOS/BEBIDAS", items: [["Taco", 30], ["Quesadilla", 45], ["Coca 450", 25], ["Coca 600", 30], ["Agua", 20]] }
+];
+
+let pedidoActual = [];
+let historial = JSON.parse(localStorage.getItem("historialPedidos") || "[]");
+
+function render() {
+    let container = document.getElementById("menu-container");
+    container.innerHTML = "";
+    menu.forEach(cat => {
+        container.innerHTML += `<h4>${cat.cat}</h4>`;
+        cat.items.forEach(p => {
+            container.innerHTML += `<button class="btn-prod" onclick="agregar('${p[0]}', ${p[1]})">${p[0]} ($${p[1]})</button>`;
+        });
+    });
+    
+    // Cálculos
+    let detalle = pedidoActual.map(p => p.nombre).join(" + ") || "Nada seleccionado";
+    let totalPedido = pedidoActual.reduce((sum, p) => sum + p.precio, 0);
+    let ventaTotal = historial.reduce((sum, h) => sum + h.total, 0);
+    
+    document.getElementById("detalle-pedido").innerText = detalle;
+    document.getElementById("total-pedido").innerText = totalPedido;
+    document.getElementById("venta-total-dia").innerText = ventaTotal;
+
+    let hContainer = document.getElementById("historial-container");
+    hContainer.innerHTML = historial.map((h, index) => `
+        <div class="card-pedido">
+            <span>${h.detalle} = <strong>$${h.total}</strong></span>
+            <button onclick="borrarPedidoDelHistorial(${index})" style="background:#c62828; color:white; border:none; padding:5px 10px; border-radius:4px;">X</button>
+        </div>`).join("");
+}
+
+function agregar(nombre, precio) {
+    pedidoActual.push({nombre, precio});
+    render();
+}
+
+function borrarPedido() {
+    if(confirm("¿Cancelar este pedido actual?")) {
+        pedidoActual = [];
+        render();
+    }
+}
+
+function borrarPedidoDelHistorial(index) {
+    if(confirm("¿Eliminar este pedido del historial?")) {
+        historial.splice(index, 1);
+        localStorage.setItem("historialPedidos", JSON.stringify(historial));
+        render();
+    }
+}
+
+function finalizarPedido() {
+    if(pedidoActual.length === 0) return;
+    let total = pedidoActual.reduce((sum, p) => sum + p.precio, 0);
+    let detalle = pedidoActual.map(p => p.nombre).join(" + ");
+    historial.push({detalle, total});
+    localStorage.setItem("historialPedidos", JSON.stringify(historial));
+    pedidoActual = [];
+    render();
+}
+
+function reiniciarDia() {
+    if(confirm("¿Estás seguro de iniciar un nuevo día? Se borrará todo el historial.")) {
+        historial = [];
+        localStorage.removeItem("historialPedidos");
+        render();
+    }
+}
+
+render();
+</script>
+</body>
+</html>
